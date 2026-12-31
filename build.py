@@ -5,6 +5,7 @@ import argparse
 import io
 from pathlib import Path
 import platform
+import re
 import subprocess
 import tarfile
 import tempfile
@@ -27,6 +28,13 @@ def main():
     if dirty:
         parser.error("commit the intended application source before building a release")
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()
+    rune_source = source / "nix/rune-source.nix"
+    rune_args = []
+    if rune_source.is_file():
+        match = re.search(r'rev\s*=\s*"([0-9a-f]{7,40})"', rune_source.read_text())
+        if match is None:
+            parser.error(f"could not determine rune revision from {rune_source}")
+        rune_args = ["--rune-revision", match.group(1)]
     archive = subprocess.check_output(["git", "archive", "HEAD"], cwd=source)
     work = repository / "work"
     work.mkdir(exist_ok=True)
@@ -40,7 +48,7 @@ def main():
                         "--override-input", "app-source", f"path:{temp}",
                         "--no-write-lock-file", "--out-link", str(output)], cwd=repository, check=True)
         subprocess.run(["nix", "run", ".#release-tools", "--", args.app, str(output),
-                        "--revision", revision, "--version", args.version], cwd=repository, check=True)
+                        "--revision", revision, "--version", args.version, *rune_args], cwd=repository, check=True)
 
 
 if __name__ == "__main__":

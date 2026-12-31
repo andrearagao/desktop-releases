@@ -34,6 +34,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--version", default="0.1.0")
+    parser.add_argument("--rune-revision", default="7ead7d63fcf6f9dd9669385a8b90e2ae80015d7b")
     parser.add_argument("--dist", type=Path, default=Path("dist"))
     args = parser.parse_args()
     output = args.output.resolve(strict=True)
@@ -83,7 +84,7 @@ def main():
         interpreter = "/lib/ld-linux-aarch64.so.1" if system == "aarch64-linux" else "/lib64/ld-linux-x86-64.so.2"
         subprocess.run(["patchelf", "--set-interpreter", interpreter, str(binary)], check=True)
         manifest = {"application": args.app, "version": args.version, "system": system,
-                    "sourceRevision": args.revision, "runeRevision": "7ead7d63fcf6f9dd9669385a8b90e2ae80015d7b",
+                    "sourceRevision": args.revision, "runeRevision": args.rune_revision,
                     "buildOutput": str(output), "binarySha256": hashlib.sha256(binary.read_bytes()).hexdigest()}
         (root / "share/release.json").write_text(json.dumps(manifest, indent=2) + "\n")
         with archive.open("wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as compressed:

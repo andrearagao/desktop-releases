@@ -6,18 +6,21 @@
   fetchgit,
   applyPatches,
   pkg-config,
+  cmake,
   zig,
   app,
   source,
 }:
 let
-  toolchain = rust-bin.stable."1.99.0".default;
+  toolchain = rust-bin.stable."1.101.0".default;
   rustPlatform = makeRustPlatform {
     cargo = toolchain;
     rustc = toolchain;
   };
   rune =
-    if app == "folio" then
+    if builtins.pathExists (source + "/nix/rune-source.nix") then
+      callPackage (source + "/nix/rune-source.nix") { }
+    else
       applyPatches {
         name = "folio-rune-source";
         src = fetchgit {
@@ -42,9 +45,7 @@ let
               source + "/nix/rune-keyboard-focus.patch"
             )) "nix/rune-keyboard-focus.patch"
         );
-      }
-    else
-      callPackage (source + "/nix/rune-source.nix") { };
+      };
   libraries =
     with (callPackage (
       {
@@ -52,6 +53,7 @@ let
         cairo,
         pango,
         gdk-pixbuf,
+        fontconfig,
         wayland,
         libxkbcommon,
         libx11,
@@ -65,6 +67,7 @@ let
           cairo
           pango
           gdk-pixbuf
+          fontconfig
           wayland
           libxkbcommon
           libx11
@@ -87,6 +90,7 @@ let
       cairo
       pango
       gdk-pixbuf
+      fontconfig
     ];
 in
 rustPlatform.buildRustPackage {
@@ -99,8 +103,10 @@ rustPlatform.buildRustPackage {
     pkg-config
     zig
   ]
+  ++ lib.optional (app == "folio") cmake
   ++ lib.optional (app == "vereda") rustPlatform.bindgenHook;
   buildInputs = libraries;
+  dontUseCmakeConfigure = true;
   dontUseZigConfigure = true;
   dontUseZigBuild = true;
   dontUseZigCheck = true;
